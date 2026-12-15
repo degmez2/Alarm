@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Sesli Notlu Alarm — Mi (Remix)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #121a2b;
+      --card-2: #19243b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .device-shell {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 32px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Simüle fiziksel yan tuşlar */
+    .hw-btn {
+      position: fixed;
+      right: 8px;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px 0 0 10px;
+      padding: 10px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 40;
+      opacity: 0.45;
+      transition: opacity 0.2s, transform 0.15s, background 0.2s;
+    }
+
+    .hw-btn.active {
+      opacity: 1;
+      background: #2563eb;
+    }
+
+    .hw-btn:active {
+      transform: scale(0.95);
+    }
+
+    #hwVolUp { top: 140px; }
+    #hwVolDown { top: 192px; }
+    #hwPower { top: 265px; background: #334155; }
+    #hwPower.active { background: #d97706; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .clock-live {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+    }
+
+    .time-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .time-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .unit-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .step-btn:active {
+      background: var(--accent);
+      color: #06101e;
+    }
+
+    input[type="time"] {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      outline: none;
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+    }
+
+    .section {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 82px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 12px;
+      font-size: 14px;
+      resize: vertical;
+      outline: none;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .tone-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .tone-info strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .tone-info span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    button.primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #04101f;
+    }
+
+    button.secondary {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    button.test-btn {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      border-radius: 15px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .cancel-inline {
+      margin-top: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Aktif çalma ekranı */
+    .ring-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #1e1b4b 0%, #090d16 70%);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 20px 34px;
+      z-index: 30;
+    }
+
+    .ring-overlay.active {
+      display: flex;
+    }
+
+    .ring-top {
+      text-align: center;
+    }
+
+    .ring-time {
+      font-size: 56px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 8px 0 4px;
+    }
+
+    .loop-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .note-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 18px;
+      margin: 16px 0;
+    }
+
+    .note-card-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .note-card-text {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .snooze-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .hw-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Kaydırarak kapatma sürgüsü */
+    .slide-track {
+      position: relative;
+      height: 62px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      display: flex;
+      align-items: center;
+      padding: 5px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .slide-label {
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fecaca;
+      pointer-events: none;
+    }
+
+    .slide-thumb {
+      position: relative;
+      z-index: 2;
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Simüle donanım tuşları -->
+  <button id="hwVolUp" class="hw-btn" type="button" title="Ses Artırma (+5 dk Ertele)">SES +</button>
+  <button id="hwVolDown" class="hw-btn" type="button" title="Ses Kısma (+5 dk Ertele)">SES −</button>
+  <button id="hwPower" class="hw-btn" type="button" title="Güç Tuşu (+5 dk Ertele)">GÜÇ</button>
+
+  <main class="device-shell">
+    <header>
+      <div id="liveClock" class="clock-live">--:--:--</div>
+      <span class="badge">Mi (Remix) + Sesli Not</span>
+    </header>
+
+    <section class="time-box">
+      <div class="time-controls">
+        <div class="unit-col">
+          <button id="hourPlus" class="step-btn" type="button" aria-label="Saat artır">+</button>
+          <button id="hourMinus" class="step-btn" type="button" aria-label="Saat azalt">−</button>
+        </div>
+        <input id="alarmTime" type="time" value="07:30" />
+        <div class="unit-col">
+          <button id="minPlus" class="step-btn" type="button" aria-label="Dakika artır">+</button>
+          <button id="minMinus" class="step-btn" type="button" aria-label="Dakika azalt">−</button>
+        </div>
+      </div>
+      <div class="quick-row">
+        <button class="chip" type="button" data-add-min="1">+1 Dakika</button>
+        <button class="chip" type="button" data-add-min="5">+5 Dakika</button>
+        <button class="chip" type="button" id="test5SecBtn">5 Sn Sonra Çal (Test)</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <label for="alarmNote">Alarm Çalınca Okunacak Not</label>
+      <textarea id="alarmNote" placeholder="Örn: İlacını içmeyi unutma, çantanı kontrol et ve evden 08:00'de çık."></textarea>
+      <div class="quick-row">
+        <button class="chip" type="button" data-note="Suyunu iç ve güne enerjik başla.">Su & Enerji</button>
+        <button class="chip" type="button" data-note="Çantanı, anahtarını ve telefonunu kontrol et.">Çıkış Kontrolü</button>
+        <button class="chip" type="button" id="speakTestBtn">Notu Şimdi Oku</button>
+      </div>
+    </section>
+
+    <section class="tone-bar">
+      <div class="tone-info">
+        <strong>Zil Sesi: Mi (Remix)</strong>
+        <span>Yüksek çıkışlı synth/marimba melodisi</span>
+      </div>
+      <button id="previewToneBtn" class="secondary" type="button">Zili Dinle</button>
+    </section>
+
+    <div class="btn-row">
+      <button id="setAlarmBtn" class="primary" type="button">Alarmı Kur</button>
+      <button id="clearNoteBtn" class="secondary" type="button">Notu Temizle</button>
+    </div>
+    <button id="test5SecAltBtn" class="test-btn" type="button">Hemen Test Et (5 Saniye Sonra Çalar)</button>
+
+    <div id="statusBanner" class="status-banner">
+      <div id="statusText"></div>
+      <button id="cancelScheduledBtn" class="cancel-inline" type="button">Kurulu Alarmı / Ertelemeyi İptal Et</button>
+    </div>
+  </main>
+
+  <!-- Çalma Ekranı -->
+  <section id="ringOverlay" class="ring-overlay" aria-live="assertive">
+    <div class="ring-top">
+      <div id="loopBadge" class="loop-badge">Döngü: Zil → Sesli Not</div>
+      <div id="ringClock" class="ring-time">07:30</div>
+      <div id="ringSub" class="clock-live">Kapatmak için kaydır • Ertelemek için +5 dk seç</div>
+    </div>
+
+    <div class="note-card">
+      <div id="speechIndicator" class="note-card-title">Alarm Notu</div>
+      <div id="ringNoteText" class="note-card-text">Not bulunmuyor.</div>
+    </div>
+
+    <div>
+      <button id="snoozeBtn" class="snooze-btn" type="button">Ertele (5 Dakika Sonra)</button>
+      <div class="hw-hint">Ses (+ / −), Güç tuşu veya klavyedeki Yukarı/Aşağı/P tuşları da 5 dk erteler</div>
+      <div id="slideTrack" class="slide-track">
+        <div id="slideThumb" class="slide-thumb">→</div>
+        <div class="slide-label">Alarmı kapatmak için sağa kaydır</div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const state = {
+        targetTimestamp: null,
+        note: "",
+        ringing: false,
+        loopActive: false,
+        loopTimer: null,
+        previewPlaying: false,
+        previewTimer: null,
+        audioCtx: null,
+        activeAudioEl: null,
+        loopCount: 0
+      };
+
+      const el = {
+        liveClock: document.getElementById("liveClock"),
+        alarmTime: document.getElementById("alarmTime"),
+        alarmNote: document.getElementById("alarmNote"),
+        hourPlus: document.getElementById("hourPlus"),
+        hourMinus: document.getElementById("hourMinus"),
+        minPlus: document.getElementById("minPlus"),
+        minMinus: document.getElementById("minMinus"),
+        test5SecBtn: document.getElementById("test5SecBtn"),
+        test5SecAltBtn: document.getElementById("test5SecAltBtn"),
+        speakTestBtn: document.getElementById("speakTestBtn"),
+        previewToneBtn: document.getElementById("previewToneBtn"),
+        setAlarmBtn: document.getElementById("setAlarmBtn"),
+        clearNoteBtn: document.getElementById("clearNoteBtn"),
+        statusBanner: document.getElementById("statusBanner"),
+        statusText: document.getElementById("statusText"),
+        cancelScheduledBtn: document.getElementById("cancelScheduledBtn"),
+        ringOverlay: document.getElementById("ringOverlay"),
+        ringClock: document.getElementById("ringClock"),
+        ringNoteText: document.getElementById("ringNoteText"),
+        speechIndicator: document.getElementById("speechIndicator"),
+        loopBadge: document.getElementById("loopBadge"),
+        snoozeBtn: document.getElementById("snoozeBtn"),
+        slideTrack: document.getElementById("slideTrack"),
+        slideThumb: document.getElementById("slideThumb"),
+        hwVolUp: document.getElementById("hwVolUp"),
+        hwVolDown: document.getElementById("hwVolDown"),
+        hwPower: document.getElementById("hwPower")
+      };
+
+      function pad(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function formatHHMM(date) {
+        return pad(date.getHours()) + ":" + pad(date.getMinutes());
+      }
+
+      // Varsayılan saati şu andan 1 dakika sonraya ayarla
+      const nowInit = new Date(Date.now() + 60000);
+      el.alarmTime.value = formatHHMM(nowInit);
+
+      function getAudioContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!state.audioCtx) {
+          state.audioCtx = new Ctx();
+        }
+        if (state.audioCtx.state === "suspended") {
+          state.audioCtx.resume().catch(() => {});
+        }
+        return state.audioCtx;
+      }
+
+      // Web Speech kilidini kullanıcı etkileşimi sırasında aç
+      function unlockSpeech() {
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.resume();
+            const warm = new SpeechSynthesisUtterance(" ");
+            warm.volume = 0.01;
+            warm.lang = "tr-TR";
+            window.speechSynthesis.speak(warm);
+          } catch (_) {}
+        }
+      }
+
+      // Redmi Mi (Remix) ilhamlı yüksek çıkışlı melodi
+      // Frekanslar (Hz): E5 (659.25), G5 (783.99), A5 (880.00), B5 (987.77), E6 (1318.51), D6 (1174.66), E4 (329.63)
+      const MI_REMIX_PATTERN = [
+        { f: 659.25, t: 0.00, d: 0.14, g: 0.65 },
+        { f: 659.25, t: 0.16, d: 0.14, g: 0.65 },
+        { f: 783.99, t: 0.34, d: 0.16, g: 0.72 },
+        { f: 880.00, t: 0.54, d: 0.18, g: 0.75 },
+        { f: 987.77, t: 0.76, d: 0.24, g: 0.80 },
+        { f: 880.00, t: 1.04, d: 0.15, g: 0.68 },
+        { f: 783.99, t: 1.22, d: 0.15, g: 0.68 },
+        { f: 659.25, t: 1.42, d: 0.28, g: 0.75 },
+
+        { f: 329.63, t: 1.75, d: 0.18, g: 0.65 },
+        { f: 987.77, t: 1.96, d: 0.16, g: 0.75 },
+        { f: 1174.66, t: 2.16, d: 0.18, g: 0.78 },
+        { f: 1318.51, t: 2.38, d: 0.30, g: 0.85 },
+        { f: 987.77, t: 2.72, d: 0.16, g: 0.72 },
+        { f: 880.00, t: 2.92, d: 0.16, g: 0.72 },
+        { f: 783.99, t: 3.12, d: 0.20, g: 0.74 },
+        { f: 659.25, t: 3.36, d: 0.34, g: 0.80 }
+      ];
+
+      function playMiRemixOnce(onDone) {
+        const ctx = getAudioContext();
+        if (!ctx) {
+          setTimeout(() => onDone && onDone(), 1500);
+          return;
+        }
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(1.6, ctx.currentTime);
+
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-10, ctx.currentTime);
+        compressor.knee.setValueAtTime(12, ctx.currentTime);
+        compressor.ratio.setValueAtTime(6, ctx.currentTime);
+        compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+        compressor.release.setValueAtTime(0.15, ctx.currentTime);
+
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
+
+        const startAt = ctx.currentTime + 0.04;
+
+        MI_REMIX_PATTERN.forEach((note) => {
+          const osc = ctx.createOscillator();
+          const oscHarm = ctx.createOscillator();
+          const noteGain = ctx.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(note.f, startAt + note.t);
+
+          oscHarm.type = "sine";
+          oscHarm.frequency.setValueAtTime(note.f * 2, startAt + note.t);
+
+          const harmGain = ctx.createGain();
+          harmGain.gain.setValueAtTime(0.28, startAt + note.t);
+
+          noteGain.gain.setValueAtTime(0.001, startAt + note.t);
+          noteGain.gain.linearRampToValueAtTime(note.g, startAt + note.t + 0.015);
+          noteGain.gain.exponentialRampToValueAtTime(0.001, startAt + note.t + note.d);
+
+          osc.connect(noteGain);
+          oscHarm.connect(harmGain);
+          harmGain.connect(noteGain);
+          noteGain.connect(masterGain);
+
+          osc.start(startAt + note.t);
+          oscHarm.start(startAt + note.t);
+          osc.stop(startAt + note.t + note.d + 0.03);
+          oscHarm.stop(startAt + note.t + note.d + 0.03);
+        });
+
+        state.previewTimer = setTimeout(() => {
+          if (onDone) onDone();
+        }, 3850);
+      }
+
+      function stopAudioPlayback() {
+        clearTimeout(state.previewTimer);
+        state.previewPlaying = false;
+        el.previewToneBtn.textContent = "Zili Dinle";
+        if (state.activeAudioEl) {
+          try {
+            state.activeAudioEl.pause();
+            state.activeAudioEl.currentTime = 0;
+          } catch (_) {}
+          state.activeAudioEl = null;
+        }
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+      }
+
+      // Çift katmanlı Türkçe sesli not okuma
+      function speakNoteText(textToRead, onFinish) {
+        const spoken = (textToRead || "").trim() || "Alarm notu girilmedi.";
+        el.speechIndicator.textContent = "Not Sesli Okunuyor...";
+
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(safetyTimer);
+          el.speechIndicator.textContent = "Alarm Notu";
+          if (onFinish) onFinish();
+        };
+
+        const safetyTimer = setTimeout(() => {
+          fallbackAudioTTS(spoken, done);
+        }, Math.max(4500, spoken.length * 140));
+
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.resume();
+
+            const utter = new SpeechSynthesisUtterance(spoken);
+            utter.lang = "tr-TR";
+            utter.rate = 1.0;
+            utter.pitch = 1.02;
+            utter.volume = 1.0;
+
+            const voices = window.speechSynthesis.getVoices();
+            const trVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("tr"));
+            if (trVoice) {
+              utter.voice = trVoice;
+            }
+
+            let started = false;
+            utter.onstart = () => {
+              started = true;
+            };
+            utter.onend = () => {
+              done();
+            };
+            utter.onerror = () => {
+              if (!started) {
+                fallbackAudioTTS(spoken, done);
+              } else {
+                done();
+              }
+            };
+
+            window.speechSynthesis.speak(utter);
+
+            // Bazı tarayıcılarda onstart hiç tetiklenmezse yedek ses motoruna geç
+            setTimeout(() => {
+              if (!started && !finished && state.ringing) {
+                fallbackAudioTTS(spoken, done);
+              }
+            }, 1300);
+            return;
+          } catch (_) {}
+        }
+
+        fallbackAudioTTS(spoken, done);
+      }
+
+      function fallbackAudioTTS(text, done) {
+        try {
+          if (state.activeAudioEl) {
+            state.activeAudioEl.pause();
+          }
+          const url =
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=" +
+            encodeURIComponent(text);
+          const audio = new Audio(url);
+          audio.volume = 1.0;
+          state.activeAudioEl = audio;
+
+          audio.onended = () => done();
+          audio.onerror = () => done();
+          audio.play().catch(() => done());
+        } catch (_) {
+          done();
+        }
+      }
+
+      function runAlarmCycle() {
+        if (!state.ringing || !state.loopActive) return;
+
+        state.loopCount += 1;
+        el.loopBadge.textContent = "Döngü #" + state.loopCount + ": Mi (Remix) çalıyor";
+
+        playMiRemixOnce(() => {
+          if (!state.ringing || !state.loopActive) return;
+          el.loopBadge.textContent = "Döngü #" + state.loopCount + ": Not okunuyor";
+
+          speakNoteText(state.note, () => {
+            if (!state.ringing || !state.loopActive) return;
+            state.loopTimer = setTimeout(runAlarmCycle, 700);
+          });
+        });
+      }
+
+      function triggerAlarm(noteValue) {
+        state.targetTimestamp = null;
+        state.ringing = true;
+        state.loopActive = true;
+        state.loopCount = 0;
+        state.note = (noteValue || el.alarmNote.value || "").trim();
+
+        el.ringClock.textContent = formatHHMM(new Date());
+        el.ringNoteText.textContent = state.note || "Not girilmedi.";
+        el.ringOverlay.classList.add("active");
+        setHwButtonsActive(true);
+        resetSliderThumb();
+        updateStatusBanner();
+
+        runAlarmCycle();
+      }
+
+      function stopAlarmCompletely() {
+        state.ringing = false;
+        state.loopActive = false;
+        state.targetTimestamp = null;
+        clearTimeout(state.loopTimer);
+        stopAudioPlayback();
+        el.ringOverlay.classList.remove("active");
+        setHwButtonsActive(false);
+        resetSliderThumb();
+        updateStatusBanner();
+      }
+
+      function snoozeAlarm5Min(sourceLabel) {
+        if (!state.ringing) return;
+        state.ringing = false;
+        state.loopActive = false;
+        clearTimeout(state.loopTimer);
+        stopAudioPlayback();
+        el.ringOverlay.classList.remove("active");
+        setHwButtonsActive(false);
+        resetSliderThumb();
+
+        const snoozeUntil = new Date(Date.now() + 5 * 60 * 1000);
+        state.targetTimestamp = snoozeUntil.getTime();
+        updateStatusBanner("5 dakika ertelendi (" + sourceLabel + "). Yeni saat: " + formatHHMM(snoozeUntil));
+      }
+
+      function setHwButtonsActive(active) {
+        [el.hwVolUp, el.hwVolDown, el.hwPower].forEach((b) => {
+          b.classList.toggle("active", active);
+        });
+      }
+
+      function scheduleFromTimeInput() {
+        unlockSpeech();
+        const parts = (el.alarmTime.value || "07:30").split(":");
+        const hh = parseInt(parts[0], 10) || 0;
+        const mm = parseInt(parts[1], 10) || 0;
+
+        const now = new Date();
+        const target = new Date();
+        target.setHours(hh, mm, 0, 0);
+        if (target.getTime() <= now.getTime()) {
+          target.setDate(target.getDate() + 1);
+        }
+
+        state.targetTimestamp = target.getTime();
+        state.note = el.alarmNote.value.trim();
+        updateStatusBanner();
+      }
+
+      function scheduleInSeconds(sec) {
+        unlockSpeech();
+        state.targetTimestamp = Date.now() + sec * 1000;
+        state.note = el.alarmNote.value.trim();
+        updateStatusBanner();
+      }
+
+      function updateStatusBanner(customMessage) {
+        if (customMessage) {
+          el.statusBanner.classList.add("visible");
+          el.statusText.textContent = customMessage;
+          return;
+        }
+        if (!state.targetTimestamp) {
+          el.statusBanner.classList.remove("visible");
+          el.statusText.textContent = "";
+          return;
+        }
+        const t = new Date(state.targetTimestamp);
+        const diffSec = Math.max(0, Math.round((state.targetTimestamp - Date.now()) / 1000));
+        el.statusBanner.classList.add("visible");
+        el.statusText.textContent =
+          "Alarm kuruldu: " +
+          formatHHMM(t) +
+          ":" +
+          pad(t.getSeconds()) +
+          " (" +
+          diffSec +
+          " sn sonra)";
+      }
+
+      function adjustTimeByMinutes(delta) {
+        const parts = (el.alarmTime.value || "07:30").split(":");
+        let total = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0) + delta;
+        total = ((total % 1440) + 1440) % 1440;
+        el.alarmTime.value = pad(Math.floor(total / 60)) + ":" + pad(total % 60);
+      }
+
+      // Kaydırarak kapatma mekanizması
+      let dragging = false;
+      let startX = 0;
+      let currentOffset = 0;
+
+      function resetSliderThumb() {
+        currentOffset = 0;
+        el.slideThumb.style.transform = "translateX(0px)";
+      }
+
+      function getMaxSlide() {
+        return Math.max(40, el.slideTrack.clientWidth - el.slideThumb.clientWidth - 12);
+      }
+
+      function onDragStart(clientX) {
+        if (!state.ringing) return;
+        dragging = true;
+        startX = clientX - currentOffset;
+      }
+
+      function onDragMove(clientX) {
+        if (!dragging) return;
+        const maxX = getMaxSlide();
+        currentOffset = Math.max(0, Math.min(maxX, clientX - startX));
+        el.slideThumb.style.transform = "translateX(" + currentOffset + "px)";
+        if (currentOffset >= maxX * 0.82) {
+          dragging = false;
+          stopAlarmCompletely();
+        }
+      }
+
+      function onDragEnd() {
+        if (!dragging) return;
+        dragging = false;
+        resetSliderThumb();
+      }
+
+      el.slideThumb.addEventListener("pointerdown", (e) => {
+        el.slideThumb.setPointerCapture(e.pointerId);
+        onDragStart(e.clientX);
+      });
+      el.slideThumb.addEventListener("pointermove", (e) => onDragMove(e.clientX));
+      el.slideThumb.addEventListener("pointerup", onDragEnd);
+      el.slideThumb.addEventListener("pointercancel", onDragEnd);
+
+      // Buton olayları
+      el.hourPlus.addEventListener("click", () => adjustTimeByMinutes(60));
+      el.hourMinus.addEventListener("click", () => adjustTimeByMinutes(-60));
+      el.minPlus.addEventListener("click", () => adjustTimeByMinutes(1));
+      el.minMinus.addEventListener("click", () => adjustTimeByMinutes(-1));
+
+      document.querySelectorAll("[data-add-min]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          adjustTimeByMinutes(parseInt(btn.getAttribute("data-add-min"), 10) || 1);
+        });
+      });
+
+      document.querySelectorAll("[data-note]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.alarmNote.value = btn.getAttribute("data-note") || "";
+        });
+      });
+
+      el.clearNoteBtn.addEventListener("click", () => {
+        el.alarmNote.value = "";
+      });
+
+      el.speakTestBtn.addEventListener("click", () => {
+        unlockSpeech();
+        const txt = el.alarmNote.value.trim() || "Bu bir sesli not testidir.";
+        el.speechIndicator.textContent = "Test Okuması Yapılıyor...";
+        speakNoteText(txt, () => {
+          el.speechIndicator.textContent = "Alarm Notu";
+        });
+      });
+
+      el.previewToneBtn.addEventListener("click", () => {
+        unlockSpeech();
+        if (state.previewPlaying) {
+          stopAudioPlayback();
+          return;
+        }
+        state.previewPlaying = true;
+        el.previewToneBtn.textContent = "Durdur";
+        playMiRemixOnce(() => {
+          state.previewPlaying = false;
+          el.previewToneBtn.textContent = "Zili Dinle";
+        });
+      });
+
+      el.setAlarmBtn.addEventListener("click", scheduleFromTimeInput);
+      el.test5SecBtn.addEventListener("click", () => scheduleInSeconds(5));
+      el.test5SecAltBtn.addEventListener("click", () => scheduleInSeconds(5));
+
+      el.cancelScheduledBtn.addEventListener("click", () => {
+        state.targetTimestamp = null;
+        updateStatusBanner();
+      });
+
+      el.snoozeBtn.addEventListener("click", () => snoozeAlarm5Min("Ertele Butonu"));
+      el.hwVolUp.addEventListener("click", () => snoozeAlarm5Min("Ses Artırma Tuşu"));
+      el.hwVolDown.addEventListener("click", () => snoozeAlarm5Min("Ses Kısma Tuşu"));
+      el.hwPower.addEventListener("click", () => snoozeAlarm5Min("Güç Tuşu"));
+
+      window.addEventListener("keydown", (e) => {
+        if (!state.ringing) return;
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          snoozeAlarm5Min("Ses Artırma (↑)");
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          snoozeAlarm5Min("Ses Kısma (↓)");
+        } else if (e.key.toLowerCase() === "p") {
+          e.preventDefault();
+          snoozeAlarm5Min("Güç Tuşu (P)");
+        }
+      });
+
+      // Saat ve alarm tetikleme döngüsü
+      setInterval(() => {
+        const now = new Date();
+        el.liveClock.textContent =
+          pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+
+        if (state.ringing) {
+          el.ringClock.textContent = formatHHMM(now);
+        }
+
+        if (state.targetTimestamp && !state.ringing) {
+          if (Date.now() >= state.targetTimestamp) {
+            triggerAlarm(state.note || el.alarmNote.value);
+          } else {
+            updateStatusBanner();
+          }
+        }
+      }, 500);
+    })();
+  </script>
+</body>
+</html>
